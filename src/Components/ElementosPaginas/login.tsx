@@ -1,9 +1,10 @@
-import { FormEvent, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
-import { Lock, LogIn, Mail, UserRound } from 'lucide-react';
+import { FormEvent, useEffect, useMemo, useState } from 'react';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { Chrome, Facebook, Instagram, Lock, LogIn, Mail, UserRound } from 'lucide-react';
 import { SERVER_CFG } from '../../appConfig';
 
 type UserType = 'passenger' | 'driver' | 'admin';
+type SocialProviderKey = 'google' | 'facebook' | 'instagram';
 
 const dashboardByUserType: Record<UserType, string> = {
   passenger: '/passageiro/painel',
@@ -13,9 +14,56 @@ const dashboardByUserType: Record<UserType, string> = {
 
 export function Login() {
   const navigate = useNavigate();
+  const location = useLocation();
   const [formData, setFormData] = useState({ email: '', password: '', rememberMe: false });
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    const params = new URLSearchParams(location.search);
+    const token = params.get('token');
+    const userType = params.get('userType');
+    const user = params.get('user');
+
+    if (!token || !userType) return;
+
+    const normalizedUserType = userType === 'passageiro' ? 'passenger' : userType === 'motorista' ? 'driver' : userType === 'admin' ? 'admin' : null;
+
+    if (!normalizedUserType) return;
+
+    const normalizedUser = user ? JSON.parse(user) : { email: formData.email };
+
+    localStorage.setItem('token', token);
+    localStorage.setItem('userType', normalizedUserType);
+    localStorage.setItem('user', JSON.stringify(normalizedUser));
+    localStorage.setItem('userEmail', normalizedUser.email || formData.email);
+
+    navigate(dashboardByUserType[normalizedUserType], { replace: true });
+  }, [location.search, navigate, formData.email]);
+
+  const socialProviders = useMemo(
+    () => [
+      {
+        key: 'google' as const,
+        label: 'Google',
+        icon: Chrome,
+        url: `${SERVER_CFG.SERVER_URL}${SERVER_CFG.ENDPOINT_AUTH_GOOGLE}`,
+      },
+      {
+        key: 'facebook' as const,
+        label: 'Facebook',
+        icon: Facebook,
+        url: `${SERVER_CFG.SERVER_URL}${SERVER_CFG.ENDPOINT_AUTH_FACEBOOK}`,
+      },
+      {
+        key: 'instagram' as const,
+        label: 'Instagram',
+        icon: Instagram,
+        url: `${SERVER_CFG.SERVER_URL}${SERVER_CFG.ENDPOINT_AUTH_INSTAGRAM}`,
+      },
+    ],
+    [],
+  );
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -76,6 +124,19 @@ export function Login() {
     }
   };
 
+  const handleSocialLogin = (provider: SocialProviderKey) => {
+    const providerConfig = socialProviders.find((item) => item.key === provider);
+
+    if (!providerConfig) {
+      setError('Provedor de login indisponível no momento.');
+      return;
+    }
+
+    setError(null);
+    const redirectTarget = encodeURIComponent(`${window.location.origin}/login`);
+    window.location.assign(`${providerConfig.url}?redirect=${redirectTarget}`);
+  };
+
   return (
     <section className="login-page-surface min-h-[80vh] px-4 py-12">
       <div className="mx-auto grid w-full max-w-5xl overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-xl shadow-slate-900/10 dark:border-slate-700 dark:bg-slate-900 dark:shadow-black/40 lg:grid-cols-[1.05fr_1fr]">
@@ -102,6 +163,36 @@ export function Login() {
           <p className="mt-2 text-sm text-slate-600 dark:text-slate-300">
             Informe e-mail e senha para acessar sua área.
           </p>
+
+          <div className="mt-6">
+            <div className="relative mb-4">
+              <div className="absolute inset-0 flex items-center">
+                <div className="w-full border-t border-slate-200 dark:border-slate-700" />
+              </div>
+              <div className="relative flex justify-center text-xs uppercase tracking-[0.18em] text-slate-500 dark:text-slate-400">
+                <span className="bg-white px-3 dark:bg-slate-900">ou continue com</span>
+              </div>
+            </div>
+
+            <div className="grid gap-3 sm:grid-cols-3">
+              {socialProviders.map(({ key, label, icon: Icon }) => (
+                <button
+                  key={key}
+                  type="button"
+                  onClick={() => handleSocialLogin(key)}
+                  aria-label={`Entrar com ${label}`}
+                  className="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm font-medium text-slate-700 transition hover:border-[#4a2c86] hover:text-[#4a2c86] dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:hover:border-[#b9a8e8] dark:hover:text-[#d8cfff]"
+                >
+                  <Icon className="size-4" />
+                  {label}
+                </button>
+              ))}
+            </div>
+
+            <p className="mt-3 text-center text-xs text-slate-500 dark:text-slate-400">
+              Conecte com Google, Facebook ou Instagram após configurar o OAuth do backend.
+            </p>
+          </div>
 
           <form onSubmit={handleSubmit} className="mt-6 space-y-5" autoComplete="on">
             {error && (

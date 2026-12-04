@@ -58,6 +58,11 @@ export const SERVER_CFG = {
 
     // endpoint de login
     ENDPOINT_AUTH_LOGIN: '/api/login',
+
+    // endpoints de autenticação social
+    ENDPOINT_AUTH_GOOGLE: '/api/auth/google',
+    ENDPOINT_AUTH_FACEBOOK: '/api/auth/facebook',
+    ENDPOINT_AUTH_INSTAGRAM: '/api/auth/instagram',
 }
 
 /** Enumeração dos status do empréstimo */

@@ -117,7 +117,7 @@ export function PassengerRegistration() {
         </div>
 
         <div className="bg-white p-8 rounded-lg shadow-md">
-          <form onSubmit={handleSubmit} className="space-y-6">
+          <form onSubmit={handleSubmit} className="space-y-6" autoComplete="on">
             <div className="grid md:grid-cols-2 gap-4">
               <div>
                 <label className="block text-gray-700 mb-2">Nome *</label>
@@ -198,6 +198,7 @@ export function PassengerRegistration() {
                     required
                     value={formData.celular}
                     onChange={handleChange}
+                    autoComplete="tel"
                     className="w-full pl-10 pr-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#5a34a1]"
                     placeholder="(11) 91234-5678"
                   />
@@ -215,6 +216,10 @@ export function PassengerRegistration() {
                     required
                     value={formData.email}
                     onChange={handleChange}
+                    autoComplete="email"
+                    inputMode="email"
+                    autoCapitalize="none"
+                    spellCheck={false}
                     className="w-full pl-10 pr-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#5a34a1]"
                     placeholder="seu@email.com"
                   />
